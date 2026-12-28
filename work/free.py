@@ -1,0 +1,38 @@
+def click(s): p.locator(s).first.click(timeout=20000)
+def data():return p.evaluate('JSON.parse(localStorage.getItem("starbeat.islands.v1"))')
+def savegame():p.keyboard.press('Escape');p.keyboard.press('Escape')
+click('[data-hero="1"]')
+click('#start')
+p.wait_for_selector('#game',state='visible')
+click('#assist')
+print('assist',p.locator('#task').inner_text(),flush=True)
+click('#task')
+click('[data-mission="-1"]')
+p.keyboard.press('4')
+p.mouse.click(683,400)
+savegame()
+print('after build',data()['edits'],flush=True)
+assert len(data()['edits'])==2 and data()['edits'][-1][-1]==4
+p.mouse.click(683,400,button='right')
+savegame()
+print('after remove',data()['edits'],flush=True)
+assert len(data()['edits'])==2 and data()['edits'][-1][-1]==0
+at=data()['at']
+p.keyboard.down('w')
+p.wait_for_timeout(1450)
+p.keyboard.up('w')
+savegame()
+print('moving',at,data()['at'],flush=True)
+assert data()['at'][2]<at[2]
+p.keyboard.down('Space')
+p.wait_for_timeout(1300)
+p.keyboard.up('Space')
+savegame()
+print('flying',data()['at'],flush=True)
+assert data()['at'][1]>at[1]
+click('[data-do="menu"]')
+click('#panel [data-do="help"]')
+with p.expect_download(timeout=20000) as ev: click('a[download]')
+d=ev.value
+print('download',d.suggested_filename,flush=True)
+assert d.path().read_bytes()==Path('../output/index.html').read_bytes()
