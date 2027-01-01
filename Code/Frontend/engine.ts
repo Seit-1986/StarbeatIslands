@@ -1,3 +1,4 @@
+import {LAST_LEVEL,nextLevel} from "./state/levels"
 import {raids} from './raids'
 import * as T from 'three'
 import {Geo,spot,texture,group,mix,dispose,clamp,PI,TAU,pixel,heart,star} from './blocks'
@@ -19,16 +20,28 @@ export function engine(renderer,sky,save,io){
  scene.fog=new T.FogExp2(0xf8bdee,.017);
  const img=texture(sky);
  const dome=new T.Mesh(new T.SphereGeometry(io.soft?89:161,48,32),new T.ShaderMaterial({
- uniforms:{sky:{value:img}},vertexShader:'varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
- fragmentShader:`uniform sampler2D sky;varying vec3 dir;void main(){
+ uniforms:{clock:{value:0},sky:{value:img}},vertexShader:'varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:`uniform float clock;uniform sampler2D sky;varying vec3 dir;void main(){
  vec3 n=normalize(dir);float x=abs(fract(atan(n.z,n.x)/6.2831853*2.0)*2.-1.);
  float y=clamp(.489+asin(n.y)*.87,0.,1.);vec3 c=texture2D(sky,vec2(x,y)).rgb;
  c=mix(c,vec3(.39,.17,.73),smoothstep(.2,.8,-n.y));
+ vec2 skyUV=vec2(atan(n.z,n.x)/6.2831853+.5,asin(n.y)/3.14159+.5);
+ for(int layer=0;layer<2;layer++){
+ float l=float(layer);vec2 uv=skyUV*vec2(96.,48.)*(1.+l)+l*vec2(clock*.14,-clock*.22);
+ vec2 cell=floor(uv);float seed=fract(sin(dot(cell,vec2(12.9898,78.233)))*43758.5453);
+ vec2 d=abs(fract(uv)-(.2+.6*vec2(seed,fract(seed*37.))));
+ float pulse=.55+.45*sin(clock*(1.+seed)+seed*91.);
+ float sparkle=1.-smoothstep(.018,.12,length(d));
+ if(layer==0)sparkle+=max(0.,1.-min(d.x,d.y)*60.)*max(0.,1.-max(d.x,d.y)*5.);
+ c+=vec3(.9,.74,.56)*sparkle*pulse*step(.76,seed)*smoothstep(-.12,.15,n.y);
+ }
  gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
  }`,side:T.BackSide,depthWrite:false}));dome.renderOrder=3;scene.add(dome);
  const plans=missions(),land=world(scene,save,plans),p=new V(),camDir=new V(),rt=new V(),forward=new V(),keys=new Set(),stick=new T.Vector2(),cursor=new T.Vector2();
  let current=save.current??0,done=new Set(save.done||[]),earned=new Set(save.earned||[]),heroIndex=-1,hero,cat,catGrey,petTime=0;
+ const levels={...save.levels};
+ for(const id of done)levels[id]??=LAST_LEVEL; // Bereits abgeschlossene Altspielstände bleiben erhalten.
  let yaw=0,pitch=.39,walk=0,vel=0,ground=false,fly=true,fp=!!save.fp,time=0,swing=0;
  let battle=raids(scene,save,{...io,p,forward,rt,burst,sync,animate(){swing=1}});
  let village=[-1,1].map((d,i)=>tiger(scene,!!i));village.forEach(v=>v.root.scale.setScalar(.048));
@@ -38,7 +51,7 @@ export function engine(renderer,sky,save,io){
  scene.add(cursorBox,guideBox);
  let shadow=spot(scene,0,0,0,2.4,1.91,'#2c1651',.76),pshadow=spot(scene,0,0,0,1.7,1.3,'#270f4c',.67);
  const catPos=new V(),particles=new T.BoxGeometry(.115,.115,.115),effects=['#fff892','#fc50ac','#65f4ff','#ffffff','#b789ff'].map(color=>new T.MeshBasicMaterial({color}));
- const state=()=>({current,plans,done,earned,progress,fly,fp,raid:battle.info(),near:helperNear,count:remaining.length,catGrey});
+ const state=()=>({level:levels[current]||1,current,plans,done,earned,progress,fly,fp,raid:battle.info(),near:helperNear,count:remaining.length,catGrey});
  function setHero(i){
  if(heroIndex===i)return;
  if(hero)dispose(hero.root);heroIndex=i;hero=idol(i,scene);hero.root.scale.setScalar(.0416)
@@ -47,7 +60,7 @@ export function engine(renderer,sky,save,io){
  if(cat)dispose(cat.root);catGrey=grey;cat=tiger(scene,grey);cat.root.scale.setScalar(.054);save.grey=grey
  }
  function persist(){
- Object.assign(save,{current,edits:[...land.edits],done:[...done],earned:[...earned],at:[p.x,p.y,p.z,yaw,pitch,fly],fp});
+ Object.assign(save,{current,levels,edits:[...land.edits],done:[...done],earned:[...earned],at:[p.x,p.y,p.z,yaw,pitch,fly],fp});
  io.save();dirty=false
  }
  function mark(){dirty=true}
@@ -74,8 +87,14 @@ export function engine(renderer,sky,save,io){
  let newly=!done.has(current);done.add(current);earned.add(current);
  if(newly&&celebrate){
  io.fx('win');for(let j=0;j<6;j++)burst(new V(m.x-4+Math.random()*9,2+(m.height||0)+Math.random()*5,m.z+Math.random()*4-2),24,2.6);
- io.message('★  '+m.name+' fertig!',3200)
  }
+ const level=levels[current]||1, next=nextLevel(level,remaining.length);
+ if(next!==level){
+ levels[current]=next;done.delete(current);
+ for(const k of m.data.keys())land.set(...coords(k),0);
+ updatePlan();mark();if(celebrate){teleport();persist()}
+ io.message('★  '+m.name+' · Level '+next+' beginnt!',3200)
+ }else if(newly&&celebrate)io.message('★  '+m.name+' · Alle Level geschafft!',3200)
  }
  }else progress=0;
  helperNear=!!near();sync()
@@ -232,7 +251,7 @@ export function engine(renderer,sky,save,io){
  cat.pose(time,Math.min(1,d*1.9),Math.min(petTime*2,1));foot(catPos,pshadow)
  }
  function render(dt,real=dt){
- time+=dt;swing=Math.max(0,swing-dt*3.28);direction();
+ time+=dt;dome.material.uniforms.clock.value=time;land.wind.value=time;swing=Math.max(0,swing-dt*3.28);direction();
  for(let i=0;i<Math.ceil(dt*70);i++)move(dt/Math.ceil(dt*70));
  updateCamera();hero.pose(time,walk,fly,Math.sin(swing*PI));
  village.forEach((v,i)=>{

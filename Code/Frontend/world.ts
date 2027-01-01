@@ -53,10 +53,11 @@ export function world(scene,save,plans){
  if(d<4.52&&r()>.052&&!get(i+x,y+n+l,j+z))put(x+i,y+n+l,z+j,leaf===20&&r()<.21?14:leaf)
  }
  }
- let decals=new Geo();
+ let decals=new Geo(),grass=new Geo();
  function flowers(x,y,z){
  let b=(...args)=>decals.box(...args),col=['#ff629c','#fff483','#e2a8ff','#fff1e0'][~~(4*r())];
  for(let i=0;i<3;i++){let px=x+r()*.7+.13,pz=z+r()*.7+.13;
+ grass.quad([[px-.09,y,pz],[px+.09,y,pz],[px+.17,y+.72,pz+.06],[px+.14,y+.72,pz+.06]],i%2?'#62cf89':'#a2df68');
  b(px,y+.18,pz,.085,.38,.085,'#2ba761');b(px-.05,y+.14,pz,.2,.17,.1,'#5cbc63');
  if(i===0){b(px,y+.4,pz,.23,.22,.2,col);b(px,y+.51,pz,.08,.08,.08,'#fff7ab')}}
  }
@@ -148,7 +149,7 @@ export function world(scene,save,plans){
  for(let i=0;i<13;i++)if(r()>.3)decals.box(x,h-2-i*1.72,z,w+.05,.32,w+.05,r()<.5?'#f0abfa':'#63e2f6')
  }
  // Generate extra islands last to keep the original random terrain and old save data stable.
- for(let [j,m] of plans.slice(5).entries()){
+ for(let [j,m] of plans.slice(5,11).entries()){
  let {x,z,height:h}=m,accent=[2,3,11,32,10,46][j];
  for(let u=-13;u<=13;u++)for(let v=-13;v<=13;v++){
  let radius=Math.hypot(u,v);
@@ -169,6 +170,28 @@ export function world(scene,save,plans){
  if(h)for(let n=1;n<22;n++)put(x+d*9,h-n,z+10,24)
  }
  }
+ for(const m of plans.slice(11)){
+ for(let x=-7;x<=7;x++)for(let z=-6;z<=6;z++){
+ if(Math.abs(x)+Math.abs(z)>11)continue;
+ put(m.x+x,43,m.z+z,Math.abs(x)+Math.abs(z)===11?46:7);
+ if(Math.abs(x)+Math.abs(z)<10)put(m.x+x,42,m.z+z,15);
+ if(Math.abs(x)===6&&z%2===0)flowers(m.x+x,44,m.z+z)
+ }}
+ // Versetzte Kristallriegel: feste Geländevoxel, seitlich offen und überfliegbar.
+ for(const m of plans){
+ const h=m.height||0;
+ for(const d of [-1,1])for(let u=0;u<3;u++)for(let j=0;j<(u===1?4:2);j++){
+ let x=m.x+d*(3+u),z=m.z+(d===1?5:-5);
+ if(!m.data.has(key(x,h+j,z)))put(x,h+j,z,j===0?45:j===3?9:46)
+ }}
+ const wind={value:0};
+ const leaves=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
+ leaves.onBeforeCompile=shader=>{
+ shader.uniforms.wind=wind;
+ shader.vertexShader='uniform float wind;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+ transformed.x+=fract(position.y+.001)*(.25*sin(wind*2.7+position.z*.6)+.14*sin(wind*1.6+position.x));`)
+ };
+ grass.mesh(scene,leaves);
  decals.mesh(scene);
  for(let [k,id]of edits){if(id)map.set(k,id);else map.delete(k)}
  for(let k of map.keys()){
@@ -216,5 +239,5 @@ export function world(scene,save,plans){
  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)dirty.add(idx(x+i,z+j))
  }
  function flush(){for(let id of dirty)rebuild(id);dirty.clear()}
- return {map,edits,get,set,flush}
+ return {map,edits,get,set,flush,wind}
 }

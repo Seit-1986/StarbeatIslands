@@ -23,7 +23,7 @@ export function blockImg(id){
  return cubes.get(id)
 }
 export function assembly(game,s){
- const byId=[5,6,7,8,9,10,0,1,2,3,4];
+ const byId=[...s.plans.keys()].slice(11).concat([5,6,7,8,9,10,0,1,2,3,4]);
  return '<div class="plans">'+byId.map(i=>{
  let m=s.plans[i],n=game.progress(i);
  m.icon??=miniature(m,blocks,coords);

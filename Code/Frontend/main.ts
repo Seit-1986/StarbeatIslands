@@ -30,7 +30,7 @@ $('h1').innerHTML=logo();
 const share = document.querySelector<HTMLButtonElement>('#share')!;
 share.innerHTML = qrSvg() + '<span>Version ' + VERSION + '</span>';
 let chooseOnStart=false;
-$('#home').insertAdjacentHTML('beforeend','<button id="newTour" aria-label="Sechs neue Baupläne">'+icon('star')+'<b>6 neue Baupläne</b></button>');
+$('#home').insertAdjacentHTML('beforeend','<button id="newTour" aria-label="18 neue Baupläne">'+icon('star')+'<b>18 neue Baupläne</b></button>');
 $('#newTour').onclick=()=>{chooseOnStart=true;start()};
 configure(save.song||0,!!save.repeat,i=>{
  save.song=i;persist();
@@ -68,11 +68,11 @@ layer.innerHTML=`
 hotbar();face();
 function status(s){
  let m=s.plans[s.current],finished=m&&s.done.has(s.current);
- $('#task').innerHTML=icon(!m?'build':finished?'star':s.current===0?'plane':'mission')+'<span><em>'+(m?m.name:'Freies Bauen')+'</em><small>'+(m?s.progress+' / '+m.data.size:'Missionen')+'</small>'+(m?'<span class="track"><i style="width:'+100*s.progress/m.data.size+'%"></i></span>':'')+'</span>';
+ $('#task').innerHTML=icon(!m?'build':finished?'star':s.current===0?'plane':'mission')+'<span><em>'+(m?m.name:'Freies Bauen')+'</em><small>'+(m?`Level ${s.level} · `+s.progress+' / '+m.data.size:'Missionen')+'</small>'+(m?'<span class="track"><i style="width:'+100*s.progress/m.data.size+'%"></i></span>':'')+'</span>';
  $('#assist').hidden=!m||finished;
  $('#assist').innerHTML=s.near?icon('build')+'<em>Block setzen</em><kbd>E</kbd><small>halten</small>':icon('pin')+'<em>Zum Bauplatz</em>';
- $('#free').hidden=m&&!finished;
- $('#free').innerHTML=icon('mission')+(m?'Mission geschafft!':'Missionen');
+ $('#free').hidden=!!m;
+ $('#free').innerHTML=icon('mission')+(m?'Level abgeschlossen':'Missionen');
  $('[data-do=fly]').classList.toggle('active',s.fly);$('[data-do=down]').hidden=!s.fly;
  let raid=s.raid;
  $('#raid').hidden=!raid.total;
@@ -117,7 +117,7 @@ function show(name){
  body=`<div class="guide"><div><b>Bauen</b> · Tippe oder klicke auf einen Block. Halte den Finger länger darauf oder klicke rechts, um ihn abzubauen.</div>
  <div><b>Umsehen</b> · Ziehe über die Welt. Bewege dich mit WASD, den Pfeiltasten oder dem Steuerkreis.</div>
  <div><b>Fliegen</b> · Die Feder oder F schaltet den Flugmodus um. Mit Leertaste und Umschalttaste oder den Pfeilknöpfen geht es hoch und runter. C wechselt die Ansicht.</div>
- <div><b>Missionen</b> · Tippe oben links auf den Auftrag oder drücke M. Klicke auf die Vorlage oder halte E oder „Block setzen“ gedrückt. Für eigene Bauwerke wähle „Freies Bauen“ und öffne den Rucksack mit B.</div>
+ <div><b>Missionen</b> · Tippe oben links auf den Auftrag oder drücke M. Klicke auf die Vorlage oder halte E oder „Block setzen“ gedrückt. Nach dem letzten Block beginnt das nächste Level mit derselben, wieder leeren Vorlage. Nach Level 3 bleibt dein Bauwerk stehen. Für eigene Bauwerke wähle „Freies Bauen“ und öffne den Rucksack mit B.</div>
  <div><b>Tiger & Dämonen</b> · Tippe auf den Tiger, um ihn zu streicheln. Zum Kampf hältst du das Schwert oder Q gedrückt. Weiche beim Ausrufezeichen aus. Nach fünf Treffern ist dein Sternenschlag bereit. Über das Schwert im Menü kannst du die Häufigkeit der Angriffe einstellen. Deine Bauten bleiben sicher.</div></div>`;
  body+=(playing?row('sword','fight','Dämonenwellen'):'')+row('music','radio','Musik auswählen')+row('person','girls','Heldin & Tiger')+row('cam','share','QR-Code zum Spiel')+(/^https?:$/.test(location.protocol)?'<a class="row" href="./index.html" download="Starbeat-Islands.html">'+icon('save')+'Spiel herunterladen</a>':'')+row('check','close','Alles klar','yellow')
  }else if(name==='missions'){

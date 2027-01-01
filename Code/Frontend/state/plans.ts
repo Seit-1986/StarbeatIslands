@@ -1,3 +1,4 @@
+import {gallery} from "./gallery"
 export const newMaterials=[
  ['Neonpink','#fb2387'],['Neonblau','#27baf6'],['Smaragd','#158b7b'],['Samtrot','#b32351'],
  ['Lautsprecher','#282043'],['Schallplatte','#503965'],['Equalizer','#14193d'],['Musiknote','#5c34a4'],
@@ -135,5 +136,5 @@ export function missions(){
  }
  for(let d of [-1,1]){a(2*d,4,2,4);a(d,4,2,14);a(2*d,5,2,12);a(2*d,2,2,5)}
  a(0,2,2,29);
- return [jet,stage,gate,mic,hut,...encore(plan)]
+ return [jet,stage,gate,mic,hut,...encore(plan),...gallery(plan)]
 }
