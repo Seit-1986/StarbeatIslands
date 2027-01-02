@@ -13,7 +13,7 @@ try {createRequire(import.meta.url).resolve('qrcode-terminal/vendor/QRCode')} ca
 export const options = {absWorkingDir:front, bundle:true, nodePaths, write:false, target:'es2020'};
 export function buildPage() {
   const script = buildSync({...options, entryPoints:[path.join(front,'main.ts')],minify:true}).outputFiles[0].contents;
-  const icon = fs.readFileSync(path.resolve(front,'../../Assets/StarbeatIslands/heldin.svg')).toString('base64');
+  const icon = fs.readFileSync(path.resolve(front,'../../Assets/StarbeatIslands/rumi-katze.svg')).toString('base64');
   const data = gzipSync(script).toString('base64');
   const boot = `const bytes=Uint8Array.from(atob('${data}'),c=>c.charCodeAt(0));const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));new Response(stream).text().then(code=>{const s=document.createElement('script');s.text=code;document.body.append(s)})`;
   return fs.readFileSync(path.join(front,'spiel.template.html'),'utf8')

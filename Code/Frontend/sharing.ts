@@ -1,5 +1,6 @@
 import QRCode from 'qrcode-terminal/vendor/QRCode';
-export const VERSION = '1.1';
+const major = 1, minor = 2;
+export const VERSION = `${major}.${String(minor).padStart(3, '0')}`;
 export const LIVE_URL = 'https://seit-1986.github.io/StarbeatIslands/';
 export function qrSvg(): string {
   const qr = new QRCode(-1, 0); // Fehlerkorrektur M

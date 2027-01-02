@@ -11,13 +11,15 @@ function load(module){
   const text=buildSync({...options,entryPoints:[front+module+'.ts'],platform:'node',format:'cjs'}).outputFiles[0].text;
   const exports={};new Function('exports','module',text)(exports,exports);return exports.exports;
 }
-test('Statische Spielseite entspricht dem Build und enthält das Heldinnensymbol',()=>{
+test('Statische Spielseite entspricht dem Build und nutzt dasselbe Katzensymbol wie der Einstieg',()=>{
   const html=fs.readFileSync(front+'index.html','utf8');assert.equal(html,buildPage());
-  const icon=fs.readFileSync(front+'../../Assets/StarbeatIslands/heldin.svg').toString('base64');
-  assert.ok(html.includes('data:image/svg+xml;base64,'+icon));assert.match(fs.readFileSync(front+'../../index.html','utf8'),/url=Code\/Frontend\/index.html/);
+  const icon=fs.readFileSync(front+'../../Assets/StarbeatIslands/rumi-katze.svg').toString('base64');
+  const root=fs.readFileSync(front+'../../index.html','utf8');
+  assert.match(root,/<link rel="icon"[^>]+href="Assets\/StarbeatIslands\/rumi-katze\.svg"/);
+  assert.ok(html.includes('<link rel="icon" href="data:image/svg+xml;base64,'+icon+'"'));assert.match(fs.readFileSync(front+'../../index.html','utf8'),/url=Code\/Frontend\/index.html/);
 });
 test('Freigabe enthält eine QR-Matrix mit Ruhezone für die direkte Spieladresse',()=>{
-  const {qrSvg,sharePanel,VERSION,LIVE_URL}=load('sharing');assert.equal(VERSION,'1.1');assert.equal(LIVE_URL,'https://seit-1986.github.io/StarbeatIslands/');
+  const {qrSvg,sharePanel,VERSION,LIVE_URL}=load('sharing');assert.equal(VERSION,'1.002');assert.equal(LIVE_URL,'https://seit-1986.github.io/StarbeatIslands/');
   const svg=qrSvg();const panel=sharePanel();assert.ok(panel.includes(encodeURIComponent(svg)));assert.ok(panel.includes(`href="${LIVE_URL}"`));assert.match(svg,/viewBox="-4 -4 41 41"/);assert.match(svg,/M0 0h1v1h-1zM1 0h1v1h-1z/);
 });
 test('Alle 29 Baupläne sind ohne Grafiksystem nutzbar; Blockschlüssel bleiben kompatibel',()=>{
